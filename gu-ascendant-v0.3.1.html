@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -15,11 +15,15 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-syste
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
-.brand{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .brand b{font-size:18px;}.brand span{color:var(--mute);font-size:13px}
-.sub{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;margin-top:2px}
-#toast{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;min-height:20px}
-#toast.err{border-color:var(--blood);color:var(--blood)}
+.brand-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--ink)}
+.icon-btn{min-height:32px;min-width:32px;padding:2px 8px;border-radius:8px;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.sub{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;margin-top:4px}
+#toast{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--jade);font-size:14px;min-height:20px;animation:fadeIn .2s ease}
+#toast.err{border-color:var(--blood);border-inline-start-color:var(--blood);color:var(--blood)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 main{max-width:720px;margin:0 auto;padding:12px 16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
 .card h2{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:600}
@@ -64,6 +68,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 4px;t
 .badge.gold{border-color:var(--gold);color:var(--gold)}.alarm{color:var(--blood);font-weight:700}
 .back{margin-bottom:10px}.gu .wide{margin-top:8px}
 #placesBtn{position:absolute;right:16px;bottom:152px;background:rgba(20,26,30,.82);color:#f4e6bc;border:2px solid #c9a44a;font-weight:700}
+#mapCtrls{position:absolute;left:12px;top:66px;display:flex;flex-direction:column;gap:6px;z-index:4}
+#mapCtrls button{min-height:34px;min-width:34px;padding:0 8px;border-radius:8px;background:rgba(16,22,26,.82);color:#f4e6bc;border:1px solid rgba(201,164,74,.6);font-weight:700;font-size:15px}
+#minimap{position:absolute;left:12px;bottom:14px;border:2px solid #c9a44a;border-radius:8px;background:#0b0e10;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer;z-index:4}
+#minimap[hidden]{display:none}
+@media (max-width:700px){#minimap{bottom:210px}}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--mute);margin-inline-start:4px}
+.help-list{padding-inline-start:18px;margin:6px 0;font-size:14px}.help-list li{margin:4px 0}
 bdi{unicode-bidi:isolate}
 
 .warn { color: #e0795a; font-weight: 700; }
@@ -72,7 +83,9 @@ bdi{unicode-bidi:isolate}
 <body>
 <header id="top"></header>
 <main id="app"></main>
-<div id="mapview" hidden><canvas id="mapcv" aria-label="خريطة قرية العشيرة. تحرك بالأسهم أو بأزرار الشاشة."></canvas>
+<div id="mapview" hidden><canvas id="mapcv" aria-label="خريطة قرية العشيرة. تحرك بالأسهم أو بالنقر على الخريطة."></canvas>
+<div id="mapCtrls" dir="ltr"><button id="zoomIn" title="تكبير" aria-label="تكبير">+</button><button id="zoomOut" title="تصغير" aria-label="تصغير">−</button><button id="mmToggle" title="الخريطة المصغرة (M)" aria-label="الخريطة المصغرة">🗺</button></div>
+<canvas id="minimap" width="144" height="120" title="انقر لإخفاء الخريطة المصغرة"></canvas>
 <div id="pad" dir="ltr"><button data-pad="up" aria-label="أعلى">&#9650;</button><button data-pad="left" aria-label="يسار">&#9664;</button><button data-pad="down" aria-label="أسفل">&#9660;</button><button data-pad="right" aria-label="يمين">&#9654;</button></div>
 <button id="placesBtn" data-a="places">الأماكن</button><button id="padA" aria-label="تفاعل">A</button></div>
 <nav id="tabs" aria-label="الأقسام"></nav>
@@ -1428,6 +1441,17 @@ bdi{unicode-bidi:isolate}
       const used = feed(gu, S2.inv);
       return used ? done3(`أطعمتها: ${D.materialById[used].name}.`) : fail3(`تحتاج ${D.materialById[species(gu).food].name} أو علفاً مخلوطاً.`);
     },
+    feedAll(S2) {
+      let fed = 0, missed = 0;
+      for (const gu of S2.gu) {
+        if (!gu.alive || gu.hunger < 150) continue;
+        if (feed(gu, S2.inv)) fed++;
+        else missed++;
+      }
+      if (!fed && !missed) return done3("كل غوك شبعانة.");
+      if (!fed) return fail3("لا يتوفر طعام مناسب للغو الجائعة.");
+      return done3(`أطعمت ${fed} من غوك${missed ? ` (بقي ${missed} بلا طعام)` : ""}.`);
+    },
     autoFeed(S2) {
       S2.p.autoFeed = !S2.p.autoFeed;
       return done3(`الإطعام التلقائي: ${S2.p.autoFeed ? "مفعّل" : "متوقف"}.`);
@@ -2259,11 +2283,86 @@ bdi{unicode-bidi:isolate}
     if (weak) px2(c, x + 2, y + 6, "#e0735f", 6, 1);
   }
 
+  // ui/sfx.js
+  var SFX = (() => {
+    let ac = null, muted = false;
+    try { muted = window.localStorage.getItem("gu-ascendant-mute") === "1"; } catch (e) {}
+    function tone(freq, dur, type = "sine", vol = 0.06, slide = 0, delay = 0) {
+      if (muted) return;
+      try {
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          ac = new Ctx();
+        }
+        if (ac.state === "suspended") ac.resume();
+        const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+    return {
+      isMuted: () => muted,
+      toggle() {
+        muted = !muted;
+        try { window.localStorage.setItem("gu-ascendant-mute", muted ? "1" : "0"); } catch (e) {}
+        if (!muted) tone(520, 0.09, "triangle", 0.05);
+        return muted;
+      },
+      play(kind) {
+        if (muted) return;
+        if (kind === "coin") { tone(880, 0.08, "triangle", 0.05); tone(1174, 0.11, "triangle", 0.05, 0, 0.06); }
+        else if (kind === "meditate") { tone(392, 0.22, "sine", 0.045, 40); tone(587, 0.28, "sine", 0.04, 0, 0.09); }
+        else if (kind === "levelup") { tone(440, 0.14, "triangle", 0.06); tone(554, 0.14, "triangle", 0.06, 0, 0.1); tone(659, 0.26, "triangle", 0.07, 0, 0.2); }
+        else if (kind === "hit") { tone(160, 0.12, "sawtooth", 0.06, -90); tone(110, 0.15, "square", 0.04, -50, 0.05); }
+        else if (kind === "fail") { tone(240, 0.16, "sawtooth", 0.05, -80); }
+        else if (kind === "feed") { tone(480, 0.07, "sine", 0.045, 90); }
+        else if (kind === "alarm") { tone(220, 0.24, "sawtooth", 0.06, 40); tone(196, 0.3, "sawtooth", 0.06, -30, 0.22); }
+        else tone(420, 0.06, "sine", 0.035);
+      }
+    };
+  })();
+
+  // ui/theme.js
+  var THEME = (() => {
+    const key = "gu-ascendant-theme";
+    let mode = "auto";
+    try { mode = window.localStorage.getItem(key) || "auto"; } catch (e) {}
+    function apply() {
+      if (mode === "dark" || mode === "light") document.documentElement.dataset.theme = mode;
+      else delete document.documentElement.dataset.theme;
+    }
+    apply();
+    return {
+      isDark() {
+        if (mode === "dark") return true;
+        if (mode === "light") return false;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      },
+      toggle() {
+        mode = this.isDark() ? "light" : "dark";
+        try { window.localStorage.setItem(key, mode); } catch (e) {}
+        apply();
+        return mode;
+      }
+    };
+  })();
+
   // ui/map.js
   var WALK_TILES_PER_WATCH = 40;
   var MV = /* @__PURE__ */ (() => {
-    let L, village, stat, cv, ctx, vw = 0, vh = 0, zoom = 2, dpr = 1, api = null, near = null;
+    let L, village, stat, cv, ctx, mm, mmCtx, vw = 0, vh = 0, zoom = 2, zoomPref = 0, dpr = 1, api = null, near = null;
     let keys = {}, villagers = [], beasts = [], facing = 0, moving = false, anim = 0, last = 0, walked = 0, lastSave = 0, calm = 0, world = null;
+    let dest = null, camX = 0, camY = 0, showMini = true, lastZone = null, zoneBanner = { text: "", until: 0 };
+    const fireflies = Array.from({ length: 28 }, (_, i) => ({ x: hash(i, 11, 1) * 96 * T, y: hash(i, 12, 2) * 80 * T, ph: hash(i, 13, 3) * 6.28 }));
     function init(a) {
       api = a;
       village = D.village;
@@ -2271,6 +2370,8 @@ bdi{unicode-bidi:isolate}
       stat = paintStatic(L, village);
       cv = document.getElementById("mapcv");
       ctx = cv.getContext("2d");
+      mm = document.getElementById("minimap");
+      mmCtx = mm ? mm.getContext("2d") : null;
       window.addEventListener("resize", resize);
       bindInput();
       resize();
@@ -2285,11 +2386,19 @@ bdi{unicode-bidi:isolate}
       dpr = Math.min(3, window.devicePixelRatio || 1);
       vw = window.innerWidth;
       vh = Math.max(200, window.innerHeight - top - nav);
-      zoom = vw < 700 ? 2 : 3;
+      zoom = zoomPref || (vw < 700 ? 2 : 3);
       cv.width = Math.round(vw * dpr);
       cv.height = Math.round(vh * dpr);
       cv.style.width = vw + "px";
       cv.style.height = vh + "px";
+    }
+    function setZoom(dz) {
+      zoomPref = clamp((zoomPref || zoom) + dz, 1.5, 4);
+      zoom = zoomPref;
+    }
+    function toggleMini() {
+      showMini = !showMini;
+      if (mm) mm.hidden = !showMini;
     }
     const start2 = () => L.door(village.buildings.find((b) => b.id === "home"));
     function sync() {
@@ -2364,15 +2473,26 @@ bdi{unicode-bidi:isolate}
       sync();
       const p2 = S2.pos;
       let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      if (dx || dy) dest = null;
+      else if (dest) {
+        const tx = dest.x - p2.x, ty = dest.y - p2.y, dist = Math.hypot(tx, ty);
+        if (dist < 4) dest = null;
+        else {
+          dx = tx / dist;
+          dy = ty / dist;
+        }
+      }
       moving = !!(dx || dy);
       if (moving) {
-        if (dx && dy) {
+        if (!dest && dx && dy) {
           dx *= 0.7071;
           dy *= 0.7071;
         }
         const speed = (keys.run ? 120 : 84) * dt, ox = p2.x, oy = p2.y;
-        if (canStand(p2.x + dx * speed, p2.y)) p2.x += dx * speed;
-        if (canStand(p2.x, p2.y + dy * speed)) p2.y += dy * speed;
+        const movedX = canStand(p2.x + dx * speed, p2.y), movedY = canStand(p2.x, p2.y + dy * speed);
+        if (movedX) p2.x += dx * speed;
+        if (movedY) p2.y += dy * speed;
+        if (dest && Math.hypot(p2.x - ox, p2.y - oy) < 0.2) dest = null;
         facing = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 2 : 3 : dy < 0 ? 1 : 0;
         anim += dt * 9;
         walked += Math.hypot(p2.x - ox, p2.y - oy) / T;
@@ -2385,6 +2505,13 @@ bdi{unicode-bidi:isolate}
           api.save();
         }
       }
+      const curZone = L.inside(Math.floor(p2.x / T), Math.floor(p2.y / T)) ? "village" : L.zoneAt(Math.floor(p2.x / T), Math.floor(p2.y / T));
+      if (curZone !== lastZone) {
+        if (lastZone !== null && curZone) {
+          zoneBanner = { text: curZone === "village" ? `قرية عشيرة ${clanDef(homeId()).name}` : `${D.zones[curZone].name} (خطر ${D.zones[curZone].danger})`, until: performance.now() + 2600 };
+        }
+        lastZone = curZone;
+      }
       for (const v of villagers) if (S2.npcs[v.i].alive) stroll(v, dt, 22, 6);
       calm = Math.max(0, calm - dt);
       for (const b of beasts) {
@@ -2393,7 +2520,7 @@ bdi{unicode-bidi:isolate}
           continue;
         }
         const def = D.beasts[b.id], d = Math.hypot(p2.x - b.x, p2.y - b.y);
-        if (d < 70 && calm <= 0 && !L.inside(Math.floor(p2.x / T), Math.floor(p2.y / T))) {
+        if (d > 0.01 && d < 70 && calm <= 0 && !L.inside(Math.floor(p2.x / T), Math.floor(p2.y / T))) {
           const nx = b.x + (p2.x - b.x) / d * 34 * dt, ny = b.y + (p2.y - b.y) / d * 34 * dt;
           if (canStand(nx, ny)) {
             b.x = b.tx = nx;
@@ -2404,6 +2531,7 @@ bdi{unicode-bidi:isolate}
         } else stroll(b, dt, 16, 5);
         if (d < 14 && calm <= 0 && !api.busy()) {
           keys = {};
+          dest = null;
           calm = 4;
           b.sleep = 90;
           const spot = freeTile(b.area, b.seed + 500);
@@ -2443,7 +2571,8 @@ bdi{unicode-bidi:isolate}
       const S2 = api.G();
       if (!S2.pos) return;
       const p2 = S2.pos, t = performance.now() / 1e3, z = zoom * dpr, W = cv.width / z, H = cv.height / z;
-      const camX = Math.round(Math.max(0, Math.min(L.W * T - W, p2.x - W / 2)) * z) / z, camY = Math.round(Math.max(0, Math.min(L.H * T - H, p2.y - H / 2 - 8)) * z) / z;
+      camX = Math.round(Math.max(0, Math.min(L.W * T - W, p2.x - W / 2)) * z) / z;
+      camY = Math.round(Math.max(0, Math.min(L.H * T - H, p2.y - H / 2 - 8)) * z) / z;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#0b0e10";
       ctx.fillRect(0, 0, cv.width, cv.height);
@@ -2451,6 +2580,34 @@ bdi{unicode-bidi:isolate}
       ctx.setTransform(z, 0, 0, z, -camX * z, -camY * z);
       ctx.drawImage(stat, 0, 0);
       const seen = (x, y) => x > camX - 40 && x < camX + W + 40 && y > camY - 40 && y < camY + H + 50;
+      // Animated waterfall & spirit spring mist
+      if (seen(13 * T, 6 * T)) {
+        ctx.fillStyle = "rgba(215,245,255,0.55)";
+        for (let i = 0; i < 6; i++) {
+          const wy = ((t * 28 + i * 22) % 128);
+          ctx.fillRect(12 * T + 4 + (i * 7) % 36, wy, 2, 7);
+        }
+      }
+      const spB = village.buildings.find((b) => b.id === "spring");
+      if (spB && seen((spB.x + spB.w / 2) * T, (spB.y + spB.h) * T)) {
+        const sx = (spB.x + spB.w / 2) * T, sy = (spB.y + spB.h) * T - 6;
+        ctx.fillStyle = `rgba(120,235,255,${0.25 + 0.15 * Math.sin(t * 2.5)})`;
+        ctx.fillRect(sx - 12, sy - 2, 24, 5);
+        for (let i = 0; i < 4; i++) {
+          const dy = ((t * 10 + i * 9) % 24);
+          ctx.fillStyle = `rgba(180,245,255,${Math.max(0, 0.7 - dy / 28)})`;
+          ctx.fillRect(sx - 10 + i * 6 + Math.sin(t * 2 + i) * 2, sy - dy, 2, 2);
+        }
+      }
+      // Click-to-walk destination marker
+      if (dest && seen(dest.x, dest.y)) {
+        const r = 4 + Math.sin(t * 8) * 1.5;
+        ctx.strokeStyle = "rgba(88,196,163,0.9)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(dest.x, dest.y - 2, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const list = [];
       const add = (x, y, f) => {
         if (seen(x, y)) list.push({ y, f });
@@ -2486,8 +2643,31 @@ bdi{unicode-bidi:isolate}
         ctx.fillStyle = "#ffe08a";
         for (let i = 0; i < 4; i++) ctx.fillRect(near.x - 3 + i, ny + i, 7 - i * 2, 1);
       }
+      const part = calendar(S2.watch).part, partIdx = PARTS.indexOf(part);
+      // Fireflies & lantern glow at dusk/night
+      if (partIdx >= 2) {
+        for (const f of fireflies) {
+          const fx = f.x + Math.sin(t * 0.9 + f.ph) * 14, fy = f.y + Math.cos(t * 0.7 + f.ph) * 10;
+          if (!seen(fx, fy)) continue;
+          const a = 0.35 + 0.45 * Math.sin(t * 3 + f.ph);
+          ctx.fillStyle = `rgba(255,232,120,${a})`;
+          ctx.fillRect(fx, fy, 2, 2);
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const b of village.buildings) {
+          const lx = (b.x + b.w / 2) * T, ly = (b.y + b.h) * T - 14;
+          if (!seen(lx, ly)) continue;
+          const gr = ctx.createRadialGradient(lx, ly, 2, lx, ly, 30);
+          gr.addColorStop(0, "rgba(255,175,70,0.22)");
+          gr.addColorStop(1, "rgba(255,175,70,0)");
+          ctx.fillStyle = gr;
+          ctx.fillRect(lx - 30, ly - 30, 60, 60);
+        }
+        ctx.restore();
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const part = calendar(S2.watch).part, tint = [["rgba(255,150,80,.12)", "rgba(0,0,0,0)", "rgba(120,60,150,.22)", "rgba(8,14,48,.46)"][PARTS.indexOf(part)]];
+      const tint = [["rgba(255,150,80,.12)", "rgba(0,0,0,0)", "rgba(120,60,150,.20)", "rgba(8,14,48,.42)"][partIdx]];
       ctx.fillStyle = tint[0];
       ctx.fillRect(0, 0, vw, vh);
       if (S2.tide.state === "active") {
@@ -2507,6 +2687,33 @@ bdi{unicode-bidi:isolate}
         text(near.label, sx, sy, 12, "#ffffff");
       }
       hud(S2, part);
+      if (zoneBanner.text && performance.now() < zoneBanner.until) {
+        text(zoneBanner.text, vw / 2, 58, 13, "#e9d8a0");
+      }
+      drawMinimap(S2, p2, t);
+    }
+    function drawMinimap(S2, p2, t) {
+      if (!mmCtx || !showMini || mm.hidden) return;
+      const mw = mm.width, mh = mm.height, sx = mw / (L.W * T), sy = mh / (L.H * T);
+      mmCtx.imageSmoothingEnabled = false;
+      mmCtx.drawImage(stat, 0, 0, mw, mh);
+      // Gates
+      for (const g of village.gates) {
+        mmCtx.fillStyle = S2.tide.state === "active" && Math.floor(t * 4) % 2 ? "#ff4a3a" : "#ffe08a";
+        mmCtx.fillRect(Math.round(g.x * T * sx) - 2, Math.round(g.y * T * sy) - 2, 5, 4);
+      }
+      // Known inheritances
+      for (const inh of S2.inh) if (inh.known) {
+        const tp = trovePos(inh);
+        mmCtx.fillStyle = Math.floor(t * 3) % 2 ? "#8fe4ff" : "#ffffff";
+        mmCtx.fillRect(Math.round(tp.x * sx) - 2, Math.round(tp.y * sy) - 2, 4, 4);
+      }
+      // Player dot
+      const pxm = Math.round(p2.x * sx), pym = Math.round(p2.y * sy);
+      mmCtx.fillStyle = "#06231a";
+      mmCtx.fillRect(pxm - 3, pym - 3, 6, 6);
+      mmCtx.fillStyle = Math.floor(t * 4) % 2 ? "#58c4a3" : "#e9fffa";
+      mmCtx.fillRect(pxm - 2, pym - 2, 4, 4);
     }
     function text(str, x, y, size, color, align = "center", boxed = true) {
       ctx.font = `600 ${size}px system-ui, "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif`;
@@ -2572,23 +2779,48 @@ bdi{unicode-bidi:isolate}
       }
     }
     function bindInput() {
-      const map = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", Shift: "run" };
+      const codeMap = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ShiftLeft: "run", ShiftRight: "run" };
       addEventListener("keydown", (e) => {
         if (api.tab() !== "map" || !document.getElementById("modal").hidden) return;
-        if (map[e.key]) {
-          keys[map[e.key]] = true;
+        const dir = codeMap[e.code];
+        if (dir) {
+          keys[dir] = true;
           e.preventDefault();
-        } else if (["e", "E", " ", "Enter"].includes(e.key)) {
+        } else if (["KeyE", "Space", "Enter"].includes(e.code)) {
           e.preventDefault();
           press();
+        } else if (e.code === "KeyM") {
+          e.preventDefault();
+          toggleMini();
         }
       });
       addEventListener("keyup", (e) => {
-        if (map[e.key]) keys[map[e.key]] = false;
+        const dir = codeMap[e.code];
+        if (dir) keys[dir] = false;
       });
       addEventListener("blur", () => {
         keys = {};
+        dest = null;
       });
+      cv.addEventListener("pointerdown", (e) => {
+        if (api.tab() !== "map" || !document.getElementById("modal").hidden || !api.G()?.alive || api.busy()) return;
+        const rect = cv.getBoundingClientRect();
+        const wx = camX + (e.clientX - rect.left) / zoom, wy = camY + (e.clientY - rect.top) / zoom;
+        if (near && near.kind !== "zone" && Math.hypot(wx - near.x, wy - near.y) < 26) {
+          press();
+          return;
+        }
+        dest = { x: clamp(wx, T, (L.W - 1) * T), y: clamp(wy, T, (L.H - 1) * T) };
+      });
+      cv.addEventListener("wheel", (e) => {
+        if (api.tab() !== "map" || !document.getElementById("modal").hidden) return;
+        e.preventDefault();
+        setZoom(e.deltaY < 0 ? 0.5 : -0.5);
+      }, { passive: false });
+      document.getElementById("zoomIn")?.addEventListener("click", () => setZoom(0.5));
+      document.getElementById("zoomOut")?.addEventListener("click", () => setZoom(-0.5));
+      document.getElementById("mmToggle")?.addEventListener("click", toggleMini);
+      mm?.addEventListener("click", toggleMini);
       for (const b of document.querySelectorAll("[data-pad]")) {
         const k = b.dataset.pad, on = (e) => {
           e.preventDefault();
@@ -2635,10 +2867,11 @@ bdi{unicode-bidi:isolate}
       const S2 = api.G(), to = spotOf(id);
       const watches = Math.floor(Math.hypot(to.x - S2.pos.x, to.y - S2.pos.y) / T / WALK_TILES_PER_WATCH);
       S2.pos = to;
+      dest = null;
       calm = 2;
       return watches;
     }
-    return { init, resize, travel, getNear: () => near };
+    return { init, resize, travel, toggleMini, getNear: () => near };
   })();
 
   // ui/windows.js
@@ -2646,25 +2879,39 @@ bdi{unicode-bidi:isolate}
   var TABS = [["map", "الخريطة"], ["self", "أنت"], ["clan", "العشيرة"], ["market", "السوق"], ["log", "السجل"]];
   function renderHeader(S2, toast2) {
     const s = status(S2);
-    $("#top").innerHTML = `<div class="brand"><b>صعود الغو <small>${num("v0.3.1")}</small></b><span>النقد ${num(money(S2.cash))}</span></div>
+    const stones = S2.inv.STONE1 || 0;
+    $("#top").innerHTML = `<div class="brand"><b>صعود الغو <small>${num("v0.3.2")}</small></b>
+    <div class="brand-right"><span class="pill">النقد ${num(money(S2.cash))}</span><span class="pill">أحجار ${num(stones)}</span><button class="icon-btn" data-a="theme" title="تبديل المظهر" aria-label="تبديل المظهر">${THEME.isDark() ? "☀️" : "🌙"}</button><button class="icon-btn" data-a="mute" title="الصوت" aria-label="الصوت">${SFX.isMuted() ? "🔇" : "🔊"}</button><button class="icon-btn" data-a="help" title="دليل اللعب" aria-label="دليل اللعب">؟</button></div></div>
     <div class="sub"><span>${fmt(s.date)}</span><span class="${S2.tide.state === "calm" ? "" : "alarm"}">${fmt(tideText(S2))}</span></div>
     <div id="toast" ${!toast2.text ? "hidden" : ""} class="${toast2.err ? "err" : ""}" role="status" aria-live="polite">${fmt(toast2.text || "")}</div>`;
   }
   function renderTabs(tab2) {
     $("#tabs").innerHTML = TABS.map(([id, name]) => `<button data-tab="${id}" ${tab2 === id ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   }
+  var modalDismiss = null;
   function ask(title, body, buttons, onPick = () => {
   }) {
     const m = $("#modal");
     m.hidden = false;
     m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${title}"><h3>${title}</h3>${body}<div class="stack">${buttons.map((b, i) => `<button class="${b.cls || ""}" data-i="${i}">${fmt(b.label)}</button>`).join("")}</div></div>`;
+    const cancelBtn = buttons.find((b) => b.value === null || b.value === false || b.value === void 0);
+    modalDismiss = cancelBtn ? () => {
+      m.hidden = true;
+      modalDismiss = null;
+      onPick(cancelBtn.value);
+    } : null;
     m.onclick = (e) => {
+      if (e.target === m && modalDismiss) {
+        modalDismiss();
+        return;
+      }
       const b = e.target.closest("button[data-i]");
       if (!b) return;
       m.hidden = true;
+      modalDismiss = null;
       onPick(buttons[+b.dataset.i].value);
     };
-    m.querySelector("button").focus();
+    m.querySelector("button")?.focus();
   }
 
   // ui/self.js
@@ -2698,7 +2945,7 @@ bdi{unicode-bidi:isolate}
     return `<div class="gu ${worn ? "worn" : ""}"><div class="row"><span><b>${guName(g)}</b>${badges}</span><span>${pathBadge(s.path)} ${fmt("رتبة " + s.rank)}</span></div>
     <div class="lab small"><span>الجوع · يأكل ${D.materialById[s.food].name}</span>${num(Math.floor(g.hunger / 10) + "%")}</div>
     <div class="bar hunger"><i style="width:${g.hunger / 10}%"></i></div>
-    <div class="small">${fmt(`${worn ? "في الفتحة" : "في الكيس"} · الصحة ${pct(g.health, 1e3)}% · بقي من عمره ${count(lifeLeft(g), "day")}`)}</div>
+    <div class="small">${fmt(`${worn ? "في الفتحة" : "في الكيس"} · الصحة ${pct(g.health, 1e3)}% · الألفة ${g.bond} · بقي ${count(lifeLeft(g), "day")}`)}<span class="tag">${COMBAT[s.combat.kind]}</span></div>
     ${S2.inv[s.food] > 0 || S2.inv.FEED > 0 ? "" : '<div class="small warn">لا طعام لها في كيسك.</div>'}
     <div class="btns four">${btn("أطعم", { a: "feed", uid: g.uid })}${btn(worn ? "انزع" : "جهّز", { a: "equip", uid: g.uid }, "", vital)}${btn("تفاصيل", { a: "info", uid: g.uid })}${btn("بع", { a: "sellGu", uid: g.uid }, "", vital)}</div>
     ${!S2.p.vitalChosen && worn ? btn("اجعله غو روحك (مرة واحدة)", { a: "vital", uid: g.uid }, "wide") : ""}</div>`;
@@ -2735,7 +2982,7 @@ bdi{unicode-bidi:isolate}
       `غوك · الفتحة ${num(`${S2.gu.filter((g) => p2.equipped.includes(g.uid)).length}/${slots(p2)}`)} · المجموع ${num(`${S2.gu.length}/${pouchLimit(p2)}`)}`,
       `${S2.gu.map((g) => guCard(S2, g)).join("") || "<p class='small'>لا تملك غو. فتّش البرية أو اشتر من السوق.</p>"}
       <p class="small">${needs ? fmt("الطعام في الشهر: " + needs + ". ") : ""}العلف المخلوط يعوض الطعام الناقص لكنه يشبع أقل.</p>
-      ${btn(`الإطعام التلقائي: ${p2.autoFeed ? "مفعّل" : "متوقف"}`, { a: "autoFeed" }, "wide")}`
+      <div class="btns">${btn("أطعم كل الجياع", { a: "feedAll" }, "main", !S2.gu.some((g) => g.alive && g.hunger >= 150))}${btn(`الإطعام التلقائي: ${p2.autoFeed ? "مفعّل" : "متوقف"}`, { a: "autoFeed" })}</div>`
     ) + bt + card("علامات الداو", dao);
   }
 
@@ -2747,7 +2994,7 @@ bdi{unicode-bidi:isolate}
       <div class="b">${btn("تفاصيل", { a: "info", uid: g.uid })}${btn(`اشتر ${num(money(Math.ceil(listingPrice(S2, g) * 1.1)))}`, { a: "buyGu", uid: g.uid })}</div></div>`;
     }).join("");
     const mats = D.materials.map((m) => `<div class="mk"><div><b>${m.name}</b> <span class="small">${fmt(`لديك ${S2.inv[m.id] || 0} · في السوق ${S2.stock[m.id]}`)}</span><div class="small">${fmt(`الشراء ${money(buyPrice(S2, m.id))} · البيع ${money(sellPrice(S2, m.id))}`)}</div></div>
-    <div class="b">${btn(num("+1"), { a: "buy", id: m.id, q: 1 })}${btn(num("+5"), { a: "buy", id: m.id, q: 5 })}${btn("بع", { a: "sell", id: m.id, q: 1 }, "", !(S2.inv[m.id] > 0))}</div></div>`).join("");
+    <div class="b">${btn(num("+1"), { a: "buy", id: m.id, q: 1 })}${btn(num("+5"), { a: "buy", id: m.id, q: 5 })}${btn(num("+10"), { a: "buy", id: m.id, q: 10 })}${btn("بع", { a: "sell", id: m.id, q: 1 }, "", !(S2.inv[m.id] > 0))}${btn("بع الكل", { a: "sell", id: m.id, q: S2.inv[m.id] || 1 }, "", !(S2.inv[m.id] > 0))}</div></div>`).join("");
     return card("سوق الغو", (gu || "<p class='small'>لا غو معروض اليوم.</p>") + "<p class='small'>كل نوع يغلو كلما ندر في البرية والسوق، وأثناء المد تغلو غو الدفاع والهجوم.</p>") + card("المواد", mats + "<p class='small'>كل شراء يرفع السعر وكل بيع يخفضه، ويتعدل كل شهر بالعرض والطلب. العشائر وأهل القرية يشترون من المخزون نفسه.</p>");
   }
 
@@ -2768,7 +3015,7 @@ bdi{unicode-bidi:isolate}
     const why = S2.why.map((w) => `<div class="why"><b>${fmt(`${w.title}: ${w.result}`)}</b>${w.lines.map((l) => `<div class="row small"><span>${fmt(l[0])}</span><span>${fmt(l[1])}</span></div>`).join("")}</div>`).join("") || "<p class='small'>لا شيء لشرحه بعد.</p>";
     const events = S2.log.map((l) => `<li><time>${fmt(dateText(l.w))}</time>${fmt(l.text)}</li>`).join("");
     const lives = S2.ledger.length ? `<table><tr><th>الحياة</th><th>بلغ</th><th>النهاية</th></tr>${S2.ledger.map((l) => `<tr><td>${fmt(l.life)}</td><td>${fmt(`رتبة ${l.rank}، مرحلة ${l.stage}`)}</td><td>${l.cause}</td></tr>`).join("")}</table>` : "<p class='small'>لا حيوات سابقة.</p>";
-    return card("الأحداث", `<ul class="log">${events}</ul>`) + card("لماذا؟ (آخر النتائج)", why) + card("سجل الحيوات", lives) + card("عن اللعبة", `<p class="small">لعبة هواة غير رسمية مستوحاة من عالم Reverend Insanity، بأسماء أصلية. يحفظ التقدم تلقائياً في هذا المتصفح.</p>${btn("تخلَّ عن هذه الحياة", { a: "newlife" }, "danger wide")}`);
+    return card("الأحداث", `<ul class="log">${events}</ul>`) + card("لماذا؟ (آخر النتائج)", why) + card("سجل الحيوات", lives) + card("النسخ الاحتياطي وعن اللعبة", `<p class="small">لعبة هواة غير رسمية مستوحاة من عالم Reverend Insanity، بأسماء أصلية. يحفظ التقدم تلقائياً في هذا المتصفح.</p><div class="btns" style="margin-bottom:8px">${btn("تصدير الحفظ", { a: "exportSave" })}${btn("استيراد الحفظ", { a: "importSave" })}</div>${btn("تخلَّ عن هذه الحياة", { a: "newlife" }, "danger wide")}`);
   }
 
   // ui/combat.js
@@ -2957,8 +3204,17 @@ bdi{unicode-bidi:isolate}
     ask("انحسر المد الوحشي", `<p>${r.held ? "صمد السور." : "انكسر الدفاع."} ${fmt(`قتلى الحراس: ${r.lostGuards}.`)} ${r.dead.length ? "فقدت القرية: " + r.dead.join("، ") + "." : ""}</p>`, [{ label: "حسناً", cls: "main" }]);
   }
   function perform(action) {
+    const prevRank = S.p.rank, prevStage = S.p.stage;
     const r = act(S, action);
     toast = { text: r.msg, err: !r.ok };
+    if (!r.ok) SFX.play("fail");
+    else if (S.p.rank > prevRank || S.p.stage > prevStage || action.t === "vital") SFX.play("levelup");
+    else if (["buy", "sell", "buyGu", "sellGu", "work", "meritBuy", "learn"].includes(action.t)) SFX.play("coin");
+    else if (["meditate", "absorb", "rest", "heal"].includes(action.t)) SFX.play("meditate");
+    else if (["feed", "feedAll"].includes(action.t)) SFX.play("feed");
+    else if (["fight", "spar", "beast", "defend", "explore"].includes(action.t)) SFX.play("hit");
+    else if (action.t === "encounter") SFX.play("alarm");
+    else SFX.play("click");
     persist();
     render();
   }
@@ -3013,6 +3269,62 @@ bdi{unicode-bidi:isolate}
     absorb: () => perform({ t: "absorb" }),
     autoFeed: () => perform({ t: "autoFeed" }),
     feed: (d) => perform({ t: "feed", uid: +d.uid }),
+    feedAll: () => perform({ t: "feedAll" }),
+    theme: () => {
+      THEME.toggle();
+      SFX.play("click");
+      header();
+    },
+    mute: () => {
+      SFX.toggle();
+      header();
+    },
+    help: () => ask(
+      "دليل صعود الغو",
+      `<p class="small">أنت تلميذ في عشيرة تشينغ يوان. طوّر فتحتك، ربِّ حشرات الغو، واستعد للمد الوحشي السنوي.</p>
+      <ul class="help-list">
+        <li><b>التحكم بالخريطة:</b> الأسهم أو <bdi dir="ltr">WASD</bdi> (يعمل مع العربية أيضاً)، أو <b>انقر على الخريطة</b> للمشي، و<bdi dir="ltr">E</bdi> / <bdi dir="ltr">Space</bdi> للتفاعل.</li>
+        <li><b>اختصارات:</b> المفاتيح <bdi dir="ltr">1–5</bdi> للتنقل بين الأقسام، <bdi dir="ltr">M</bdi> للخريطة المصغرة، <bdi dir="ltr">Esc</bdi> لإغلاق النوافذ، وعجلة الفأرة للتكبير.</li>
+        <li><b>غو الروح:</b> اختر غو روحك من قسم «أنت» ليحدد مسارك ومزاياك في القتال والتأمل والصقل.</li>
+        <li><b>الإطعام والصقل:</b> راقب جوع الغو وأطعمها قبل السفر أو التأمل الطويل، وتعلّم وصفات الصقل في الأكاديمية.</li>
+      </ul>`,
+      [{ label: "فهمت", cls: "main", value: null }]
+    ),
+    exportSave: () => {
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `gu-ascendant-life${S.life}-r${S.p.rank}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast = { text: "تم تنزيل ملف النسخ الاحتياطي.", err: false };
+      SFX.play("click");
+      header();
+    },
+    importSave: () => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".json,application/json";
+      inp.onchange = () => {
+        const f = inp.files?.[0];
+        if (!f) return;
+        f.text().then((txt) => {
+          const parsed = JSON.parse(txt);
+          if (!isValid(parsed)) throw new Error("ملف حفظ غير صالح");
+          S = parsed;
+          seenReport = S.tide.report?.year || 0;
+          persist();
+          toast = { text: "تم استيراد الحفظ بنجاح.", err: false };
+          SFX.play("levelup");
+          render();
+        }).catch(() => {
+          toast = { text: "تعذر قراءة ملف الحفظ.", err: true };
+          SFX.play("fail");
+          header();
+        });
+      };
+      inp.click();
+    },
     equip: (d) => perform({ t: "equip", uid: +d.uid }),
     vital: (d) => confirm(`${guName(findGu(+d.uid))} غوَ روحك؟`, `<p class="small">${fmt("الاختيار مرة واحدة. يحدد مسارك، ولا يمكن نزعه أو بيعه، وموته يصيبك إصابة شديدة.")}</p>`, "نعم، اصقله", () => perform({ t: "vital", uid: +d.uid })),
     buy: (d) => perform({ t: "buy", id: d.id, qty: +d.q }),
@@ -3075,6 +3387,20 @@ bdi{unicode-bidi:isolate}
     header();
     if (!S.alive || (S.tide.report?.year || 0) !== seenReport) render();
   }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$2("#modal").hidden && modalDismiss) {
+      e.preventDefault();
+      modalDismiss();
+      return;
+    }
+    if (!$2("#modal").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^Digit[1-5]$/.test(e.code)) {
+      const idx = +e.code[5] - 1;
+      tab = TABS[idx][0];
+      render();
+      window.scrollTo({ top: 0 });
+    }
+  });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]");
     if (t) {
@@ -3084,7 +3410,10 @@ bdi{unicode-bidi:isolate}
       return;
     }
     const b = e.target.closest("[data-a]");
-    if (b && !b.disabled && S?.alive) HANDLERS[b.dataset.a](b.dataset);
+    if (b && !b.disabled) {
+      const always = ["theme", "mute", "help", "exportSave", "importSave"];
+      if (S?.alive || always.includes(b.dataset.a)) HANDLERS[b.dataset.a](b.dataset);
+    }
   });
   async function loadContent() {
     if (globalThis.GU_DATA) return globalThis.GU_DATA;
